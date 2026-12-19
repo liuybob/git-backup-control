@@ -19,8 +19,21 @@
 #   - credential store file lives in a 0700 workdir, removed on exit
 #   - SSH uses StrictHostKeyChecking=yes with the pinned known_hosts file
 
+# apply GIT_BACKUP_SSH_COMMAND when set (advanced multi-host override:
+# caller supplies a COMPLETE ssh command with its own pinned
+# UserKnownHostsFile(s); StrictHostKeyChecking must be `yes`)
+gssh_apply_override() {
+    if [ -n "${GIT_BACKUP_SSH_COMMAND:-}" ]; then
+        export GIT_SSH_COMMAND="$GIT_BACKUP_SSH_COMMAND"
+        export GIT_TERMINAL_PROMPT=0
+        return 0
+    fi
+    return 1
+}
+
 gssh_init() {
     local workdir="$1" src="$2"
+    gssh_apply_override && return 0
     case "$src" in
         file://*|/*)
             unset GIT_SSH_COMMAND

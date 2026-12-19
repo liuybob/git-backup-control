@@ -59,6 +59,9 @@ for pid in $PROJECTS; do
     trap cleanup_project EXIT
 
     ghttp_init "$WORKDIR" "$TARGET" || { echo "RESTORE FAIL [$pid]: auth"; WORST=1; continue; }
+    # honour the multi-host SSH override (GitHub-only runs still need it
+    # when targets are reached via ssh instead of https token)
+    gssh_apply_override || true
 
     echo "== [restore:$pid] clone from target =="
     DEST="$RESTORE_ROOT/$pid"
