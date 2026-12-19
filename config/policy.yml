@@ -12,7 +12,13 @@ allow_file_sources: false        # true ONLY in test fixtures
 # --- target side (GitHub) ---
 allowed_target_host: github.com
 target_owner_env: GITHUB_BACKUP_OWNER
-target_repo_pattern: "{id}-backup"
+# exact per-project target whitelist (overrides target_repo_pattern;
+# names mirror the Codeup source repos, chosen by the user 2026-12-19)
+allowed_target_repos:
+  paos: becenweb-aidev-paos
+  becenweb: becenweb
+  becenprd: Becenprd
+target_repo_pattern: "{id}-backup"   # fallback when no map given
 allow_file_targets: false        # true ONLY in test fixtures
 
 # --- mirror behaviour ---

@@ -28,7 +28,7 @@
           "target_repo": {
             "type": "string",
             "anyOf": [
-              {"pattern": "^[a-z0-9][a-z0-9.-]*[a-z0-9]$"},
+              {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9]$"},
               {"pattern": "^file:///.+$"}
             ]
           },

@@ -5,6 +5,8 @@
 #
 # Targets resolve to: https://github.com/${GITHUB_BACKUP_OWNER}/<target_repo>.git
 # GITHUB_BACKUP_OWNER is provided at runtime (GitHub repo Variable or Secret).
+# Repo names chosen by the user (2026-12-19): mirror the Codeup source
+# names. Enforced as an exact whitelist via policy.allowed_target_repos.
 #
 # enabled MUST stay false until:
 #   - GitHub backup repos are created (private) by the user,
@@ -17,13 +19,13 @@ projects:
   - id: paos
     name: PAOS
     source: git@codeup.aliyun.com:634e78d90e55ca7465983587/becenweb-aidev-paos.git
-    target_repo: paos-backup
+    target_repo: becenweb-aidev-paos
     enabled: true
 
   - id: becenweb
     name: Becenweb
     source: git@codeup.aliyun.com:634e78d90e55ca7465983587/becenweb.git
-    target_repo: becenweb-backup
+    target_repo: becenweb
     enabled: true
 
   # B1 resolved 2026-12-18 (user-provided URL, verified via ls-remote):
@@ -34,5 +36,5 @@ projects:
   - id: becenprd
     name: Becenprd
     source: git@codeup.aliyun.com:634e78d90e55ca7465983587/Becenprd.git
-    target_repo: becenprd-backup
+    target_repo: Becenprd
     enabled: false

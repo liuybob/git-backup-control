@@ -192,10 +192,21 @@ def semantic_errors(projects, policy):
                 errors.append(
                     f"project {pid}: file target must be a bare .git path")
         else:
-            expected = policy["target_repo_pattern"].format(id=pid)
-            if tgt != expected:
-                errors.append(
-                    f"project {pid}: target_repo must be {expected!r}")
+            allowed_map = policy.get("allowed_target_repos")
+            if isinstance(allowed_map, dict) and allowed_map:
+                expected = allowed_map.get(pid)
+                if expected is None:
+                    errors.append(
+                        f"project {pid}: no allowed_target_repos entry")
+                elif tgt != expected:
+                    errors.append(
+                        f"project {pid}: target_repo must be {expected!r} "
+                        f"(whitelist)")
+            else:
+                expected = policy["target_repo_pattern"].format(id=pid)
+                if tgt != expected:
+                    errors.append(
+                        f"project {pid}: target_repo must be {expected!r}")
     return errors
 
 

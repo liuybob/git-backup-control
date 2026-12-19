@@ -33,6 +33,13 @@
     "allow_file_sources": {"type": "boolean"},
     "allowed_target_host": {"type": "string", "minLength": 1},
     "target_owner_env": {"type": "string", "minLength": 1},
+    "allowed_target_repos": {
+      "type": "object",
+      "patternProperties": {
+        "^(paos|becenweb|becenprd)$": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
     "target_repo_pattern": {"type": "string", "minLength": 1},
     "allow_file_targets": {"type": "boolean"},
     "allow_branch_deletion": {"type": "boolean"},
