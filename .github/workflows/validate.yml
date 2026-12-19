@@ -1,0 +1,37 @@
+# validate.yml - PR/push validation WITHOUT secrets.
+#
+# Deliberately separate from backup.yml (task spec 8.2): pull requests
+# never execute anything with credentials. Runs static checks and the
+# fixture-based unit tests only.
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  static-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout (no credential persistence)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: install python deps (pinned)
+        run: pip install --quiet --disable-pip-version-check \
+            "PyYAML==6.0.3" "jsonschema==4.26.0"
+
+      - name: script syntax + config schema + policy posture
+        run: scripts/preflight.sh
+
+      - name: unit tests (local fixture repos, no secrets, no network)
+        run: tests/run-all.sh

@@ -1,0 +1,9 @@
+# generated run reports (uploaded as artifacts, not tracked)
+reports/out/
+# local test workspace (fixture repos)
+tests/fixtures/work/
+# scratch
+*.local
+.tmp/
+__pycache__/
+*.pyc

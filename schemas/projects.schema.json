@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "git-backup-control/projects.schema.json",
+  "title": "projects.yml structure",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "projects"],
+  "properties": {
+    "version": {"const": 1},
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "source", "target_repo", "enabled"],
+        "properties": {
+          "id": {"enum": ["paos", "becenweb", "becenprd"]},
+          "name": {"type": "string", "minLength": 1, "maxLength": 64},
+          "source": {
+            "type": "string",
+            "anyOf": [
+              {"pattern": "^PLACEHOLDER-UNVERIFIED$"},
+              {"pattern": "^git@codeup\\.aliyun\\.com:[0-9a-f]{24}/[a-zA-Z0-9_.-]+\\.git$"},
+              {"pattern": "^file:///.+$"}
+            ]
+          },
+          "target_repo": {
+            "type": "string",
+            "anyOf": [
+              {"pattern": "^[a-z0-9][a-z0-9.-]*[a-z0-9]$"},
+              {"pattern": "^file:///.+$"}
+            ]
+          },
+          "enabled": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}

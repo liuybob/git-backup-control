@@ -1,0 +1,36 @@
+# GIT-BACKUP-01 policy (production)
+#
+# These are the guardrails the scripts enforce. Changing anything here
+# requires an explicit review commit in the control repository.
+version: 1
+
+# --- source side (Codeup) ---
+allowed_source_host: codeup.aliyun.com
+allowed_source_org: "634e78d90e55ca7465983587"
+allow_file_sources: false        # true ONLY in test fixtures
+
+# --- target side (GitHub) ---
+allowed_target_host: github.com
+target_owner_env: GITHUB_BACKUP_OWNER
+target_repo_pattern: "{id}-backup"
+allow_file_targets: false        # true ONLY in test fixtures
+
+# --- mirror behaviour ---
+allow_branch_deletion: true      # propagate source branch deletions (--prune)
+allow_tag_deletion: true         # propagate source tag deletions (--prune)
+allow_force_update: true         # force ONLY within refs/heads/* and refs/tags/*
+sync_lfs: true                   # auto-detected per repo; NOT_APPLICABLE if unused
+require_lfs_integrity: true
+first_push_requires_empty_target: true
+require_api_validation: true     # private + owner + App-installation checks via API
+
+# --- runtime ---
+max_runtime_minutes: 30
+retry_attempts: 2
+report_retention_days: 90
+allow_project_disable: true
+
+# --- security ---
+# report: scan results go into the run report only
+# fail:   additionally abort the push when high-confidence patterns are found
+security_scan_mode: report

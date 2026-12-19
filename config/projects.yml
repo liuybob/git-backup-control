@@ -1,0 +1,38 @@
+# GIT-BACKUP-01 unified project configuration
+#
+# Source URLs are REAL and were field-verified in P0
+# (reports/GIT-BACKUP-01-P0-ASSESSMENT.md). They contain no credentials.
+#
+# Targets resolve to: https://github.com/${GITHUB_BACKUP_OWNER}/<target_repo>.git
+# GITHUB_BACKUP_OWNER is provided at runtime (GitHub repo Variable or Secret).
+#
+# enabled MUST stay false until:
+#   - GitHub backup repos are created (private) by the user,
+#   - the GitHub App is installed on exactly those repos,
+#   - Secrets are configured in the control repo,
+#   - POC dry-run passes (reports/GIT-BACKUP-01-POC.md).
+version: 1
+
+projects:
+  - id: paos
+    name: PAOS
+    source: git@codeup.aliyun.com:634e78d90e55ca7465983587/becenweb-aidev-paos.git
+    target_repo: paos-backup
+    enabled: true
+
+  - id: becenweb
+    name: Becenweb
+    source: git@codeup.aliyun.com:634e78d90e55ca7465983587/becenweb.git
+    target_repo: becenweb-backup
+    enabled: true
+
+  # B1 resolved 2026-12-18 (user-provided URL, verified via ls-remote):
+  # the repository EXISTS in org 634e78d90e55ca7465983587 but is
+  # COMPLETELY EMPTY (0 branches / 0 commits / 0 tags, default branch
+  # preset master). Nothing to back up until content is pushed by the
+  # business side; verify reports status EMPTY rather than PASS.
+  - id: becenprd
+    name: Becenprd
+    source: git@codeup.aliyun.com:634e78d90e55ca7465983587/Becenprd.git
+    target_repo: becenprd-backup
+    enabled: false

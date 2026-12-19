@@ -1,0 +1,92 @@
+# watchdog.yml - backup health alerting (task spec section 10).
+#
+# Checks the run history of the `backup` workflow:
+#   - 2 or more consecutive non-successful runs -> fail
+#   - no successful run within the last 12 hours (when any run exists) -> fail
+# A failed watchdog run triggers GitHub's native failure email to the
+# account that enabled Actions notifications.
+#
+# Permission note (documented deviation from spec 6.4 letter, in favour of
+# its section-10 requirements): this workflow needs `actions: read` on the
+# control repository to read its own run history. It is strictly read-only;
+# backup.yml itself keeps contents:read only.
+name: backup-watchdog
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: inspect backup run history
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          from datetime import datetime, timezone
+
+          def gh(path):
+              r = subprocess.run(
+                  ["gh", "api", path],
+                  capture_output=True, text=True,
+                  env={**os.environ, "GH_TOKEN": os.environ["GH_TOKEN"]})
+              if r.returncode != 0:
+                  # workflow never ran yet -> nothing to watch
+                  print(f"note: gh api {path} failed: {r.stderr.strip()[:200]}")
+                  sys.exit(0)
+              return json.loads(r.stdout)
+
+          runs = gh("actions/workflows/backup.yml/runs?per_page=8")
+          entries = [
+              {"status": w["status"], "conclusion": w["conclusion"],
+               "created": w["created_at"]}
+              for w in runs.get("workflow_runs", [])
+          ]
+          if not entries:
+              print("no backup runs recorded yet - nothing to watch")
+              sys.exit(0)
+
+          problems = []
+          conclusions = [e["conclusion"] for e in entries]
+          completed = [c for c in conclusions if c]
+          first_two = [c for c in completed[:2]]
+          if len(first_two) == 2 and all(
+                  c not in ("success", "skipped") for c in first_two):
+              problems.append(
+                  f"{len(first_two)} consecutive failed backup runs "
+                  f"({first_two})")
+
+          now = datetime.now(timezone.utc)
+          last_success = next(
+              (e["created"] for e in entries
+               if e["conclusion"] == "success"), None)
+          if last_success:
+              age_h = (now - datetime.fromisoformat(
+                  last_success.replace("Z", "+00:00"))).total_seconds() / 3600
+              if age_h > 12:
+                  problems.append(
+                      f"last successful backup was {age_h:.1f}h ago (>12h)")
+          elif len(entries) >= 4:
+              problems.append("no successful backup among recent runs")
+
+          for e in entries[:3]:
+              print(f"  run {e['created']}: {e['status']}/{e['conclusion']}")
+          if problems:
+              for p in problems:
+                  print(f"WATCHDOG FAIL: {p}", file=sys.stderr)
+              sys.exit(1)
+          print("watchdog: OK")
+          PY

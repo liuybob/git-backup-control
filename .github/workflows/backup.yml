@@ -1,0 +1,180 @@
+# backup.yml - scheduled + manual Codeup -> GitHub mirror pipeline.
+#
+# Security posture:
+#   - control-repo GITHUB_TOKEN: contents:read ONLY (task spec 6.4)
+#   - push auth = short-lived GitHub App installation token
+#   - Codeup read = dedicated read-only SSH key (Secret)
+#   - all third-party actions pinned to full 40-char commit SHAs
+#   - checkout never persists credentials
+#   - no secrets on pull_request events (this workflow has no PR trigger)
+#   - per-project concurrency isolation, never cancels a running backup
+name: backup
+
+on:
+  schedule:
+    # every 6 hours, off the hour (UTC)
+    - cron: "17 0,6,12,18 * * *"
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Project to back up
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - paos
+          - becenweb
+          - becenprd
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout (no credential persistence)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: static checks + config schema validation
+        run: scripts/preflight.sh
+
+  resolve-projects:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+      repositories: ${{ steps.resolve.outputs.repositories }}
+      skipped: ${{ steps.resolve.outputs.skipped }}
+    steps:
+      - name: checkout (no credential persistence)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: resolve project matrix from config
+        id: resolve
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sel = os.environ.get("PROJECT_INPUT", "all")
+          sys.path.insert(0, "scripts/lib")
+          import yaml
+          cfg = yaml.safe_load(open("config/projects.yml", encoding="utf-8"))
+          enabled = [p for p in cfg["projects"] if p["enabled"]]
+          ids = [p["id"] for p in enabled]
+          skipped = ""
+          if sel != "all":
+              if sel not in [p["id"] for p in cfg["projects"]]:
+                  print(f"::error::unknown project {sel}")
+                  sys.exit(1)
+              if sel in ids:
+                  ids = [sel]
+              else:
+                  skipped = sel
+                  ids = []
+          repos = {p["id"]: p["target_repo"] for p in enabled if p["target_repo"]}
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"matrix={json.dumps(ids)}\n")
+              # repository names for the app-token scoping (selected project only)
+              if len(ids) == 1:
+                  out.write(f"repositories={repos[ids[0]]}\n")
+              else:
+                  out.write("repositories=" +
+                            ",".join(repos[i] for i in ids) + "\n")
+              out.write(f"skipped={skipped}\n")
+          PY
+        env:
+          PROJECT_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.project || 'all' }}
+
+  backup:
+    needs: [validate-config, resolve-projects]
+    if: needs.resolve-projects.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.resolve-projects.outputs.matrix) }}
+    concurrency:
+      # one mirror task per project, never cancel a running backup
+      group: backup-${{ matrix.project }}
+      cancel-in-progress: false
+    steps:
+      - name: checkout (no credential persistence)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ensure git-lfs present
+        run: |
+          command -v git-lfs >/dev/null || {
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq git-lfs
+          }
+          git lfs install --skip-repo
+
+      - name: create GitHub App installation token (short-lived)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.BACKUP_APP_ID }}
+          private-key: ${{ secrets.BACKUP_APP_PRIVATE_KEY }}
+          repositories: ${{ needs.resolve-projects.outputs.repositories }}
+
+      - name: mirror (clone -> scan -> validate -> push)
+        env:
+          CODEUP_SSH_PRIVATE_KEY: ${{ secrets.CODEUP_SSH_PRIVATE_KEY }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_BACKUP_OWNER: ${{ vars.GITHUB_BACKUP_OWNER }}
+        run: scripts/mirror-project.sh "${{ matrix.project }}"
+
+      - name: verify (SHA reconciliation source vs target)
+        env:
+          CODEUP_SSH_PRIVATE_KEY: ${{ secrets.CODEUP_SSH_PRIVATE_KEY }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_BACKUP_OWNER: ${{ vars.GITHUB_BACKUP_OWNER }}
+        run: |
+          scripts/verify-project.sh "${{ matrix.project }}"
+          MJSON=$(ls -t reports/out/mirror-${{ matrix.project }}-*.json | head -1)
+          VJSON=$(ls -t reports/out/verify-${{ matrix.project }}-*.json | head -1)
+          scripts/report.sh "${{ matrix.project }}" "$MJSON" "$VJSON"
+
+      - name: publish report artifact (reports only, never repo code)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-${{ matrix.project }}-${{ github.run_id }}
+          path: |
+            reports/out/*-${{ matrix.project }}-*.json
+            reports/out/${{ matrix.project }}-*.json
+            reports/out/${{ matrix.project }}-*.md
+          retention-days: 90
+          if-no-files-found: warn
+
+  notify-failure:
+    needs: [validate-config, resolve-projects, backup]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: write failure summary (email delivery via Actions notifications)
+        run: |
+          {
+            echo "## ❌ backup pipeline failed"
+            echo
+            echo "- run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "- trigger: ${{ github.event_name }}"
+            echo "- inspect the failing job log above; common causes:"
+            echo "  1. Codeup SSH auth (CODEUP_SSH_PRIVATE_KEY revoked/expired)"
+            echo "  2. GitHub App token (BACKUP_APP_* secrets / installation)"
+            echo "  3. target repo validation (not private / wrong owner / not installed)"
+            echo "  4. verify mismatch (target drifted -> see report artifact)"
+            echo
+            echo "Enable email notifications: GitHub -> Settings -> Notifications -> Actions."
+          } >> "$GITHUB_STEP_SUMMARY"
