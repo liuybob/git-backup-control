@@ -1,8 +1,7 @@
-# GIT-BACKUP-01 最终验收（2026-12-20 收口: paos/becenweb 全绿上线）
+# GIT-BACKUP-01 最终验收（2026-12-20 全量收官: 三项目全绿上线）
 
 - 依据: 任务书 §12 验收矩阵 + §15 呈报格式
-- 状态: **COMPLETE（PAOS + Becenweb）**；Becenprd 单项挂起（源仓为空，
-  非阻塞缺陷，待业务侧入库后同流程接入）
+- 状态: **COMPLETE（PAOS + Becenweb + Becenprd 全项）**
 
 ## §12 验收矩阵（当前实况）
 
@@ -69,7 +68,8 @@
 
 ## 遗留事项（非阻塞）
 
-1. Becenprd: 源仓空——业务侧入库后改 enabled:true 走同流程
+1. ~~Becenprd 源仓空~~ ✅ 2026-12-20 业务侧入库完成（98 文件白名单治理,
+   安全门零命中）并纳入备份（三绿）, 三项目全量收官
 2. 建议在 GitHub 账号通知设置确认 Actions 失败邮件开启（告警投递通道）
 3. 本机应急直跑通道（svrnas15 /tmp/gb-run 环境）保留备用
 
@@ -79,5 +79,7 @@
 
 ## 结论
 
-**COMPLETE（PAOS + Becenweb 全项验收通过）**；
-Becenprd 单项按设计挂起（PENDING 业务入库），不构成验收缺陷。
+**COMPLETE —— PAOS + Becenweb + Becenprd 三项目全项验收通过。
+Codeup 单一主仓 → GitHub 私有异地镜像, 每 6 小时自动增量,
+双端 SHA 对账 + 恢复演练闭环, 凭据五项轮换收口, 控制仓库
+全套可审计交付。**

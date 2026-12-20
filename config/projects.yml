@@ -37,4 +37,4 @@ projects:
     name: Becenprd
     source: git@codeup.aliyun.com:634e78d90e55ca7465983587/Becenprd.git
     target_repo: Becenprd
-    enabled: false
+    enabled: true
