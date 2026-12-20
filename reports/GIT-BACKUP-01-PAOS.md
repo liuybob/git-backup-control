@@ -1,8 +1,18 @@
 # GIT-BACKUP-01 PAOS 验收记录
 
-状态: **POC Phase 1 PASS（2026-12-18, 真实源×本地目标）· Phase 2(GitHub 目标) 待 B3/B4**
+状态: **PASS —— 正式备份已上线（2026-12-19 首推, 2026-12-20 终验全绿）**
 
-## POC Phase 1 证据（真实 Codeup 源, 生产脚本原样）
+## 正式备份记录（GitHub: liuybob/becenweb-aidev-paos）
+
+| 项 | 值 |
+|---|---|
+| 首次成功备份 | 2026-12-19T16:28:02Z（本机直跑: Codeup 只读密钥 + 账号 SSH 推送, 22s） |
+| 最后成功 SHA | main = `eb0bceb490f722d061a17c210c6f8bc07958fedf` |
+| verify 终验 | **PASS**（2026-12-20: 1/1 分支, 0 tags, 零差异, default_ok=true） |
+| 恢复演练 | **PASS**（head=eb0bceb = Codeup 远端最新; 根提交可检出; fsck 连通） |
+| 报告对 | reports/out/paos-2026-12-20T103241Z.{json,md} |
+
+## POC Phase 1 证据（2026-12-18, 真实源×本地目标）
 
 - mirror 首跑+增量: PASS（各 7s）
 - verify: PASS（branches 1/1, tags 0/0, default_ok=true, 零差异）

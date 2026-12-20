@@ -1,6 +1,19 @@
 # GIT-BACKUP-01 BECENWEB 验收记录
 
-状态: **P0 通过 · B2 实测完成(2026-12-18): 3/5 项已消除, 2 项高危未轮换 · 待用户处置 + B3/B4**
+状态: **PASS —— 正式备份已上线（2026-12-19 首推, 2026-12-20 终验全绿）；
+B2 五项凭据 5/5 COMPLETE（含 JWT_SECRET 全链路轮换）**
+
+## 正式备份记录（GitHub: liuybob/becenweb）
+
+| 项 | 值 |
+|---|---|
+| 首次成功备份 | 2026-12-19T16:28:30Z（本机直跑, 79s, 7 分支 + 1 annotated tag 首推） |
+| 最后成功 SHA | master = `b37f7c27872fc70660d13002fd854e0d1d92c5dd` |
+| verify 终验 | **PASS**（2026-12-20: 分支 7/7, tag 2/2 含 peeled, SHA 零差异, default_ok=true——默认分支已由用户在 Settings→General 切至 master） |
+| 恢复演练 | **PASS**（7 分支/1 tag 全在; 根提交可检出; fsck 连通; refs/changes×204 按范围决策排除） |
+| 报告对 | reports/out/becenweb-2026-12-20T103236Z.{json,md} |
+
+## B2 凭据收口记录（2026-12-18/19, 详见 B2-REMEDIATION-01-FINAL.md）
 
 ## B2 轮换状态实测（2026-12-18，方法与证据）
 
