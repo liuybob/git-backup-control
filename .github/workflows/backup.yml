@@ -126,6 +126,13 @@ jobs:
           private-key: ${{ secrets.BACKUP_APP_PRIVATE_KEY }}
           repositories: ${{ needs.resolve-projects.outputs.repositories }}
 
+      - name: diagnose connectivity/auth (non-fatal, prints evidence)
+        env:
+          CODEUP_SSH_PRIVATE_KEY: ${{ secrets.CODEUP_SSH_PRIVATE_KEY }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_BACKUP_OWNER: ${{ vars.BACKUP_OWNER }}  # repo variable name: BACKUP_OWNER (GITHUB_ prefix is reserved)
+        run: scripts/diagnose.sh "${{ matrix.project }}"
+
       - name: mirror (clone -> scan -> validate -> push)
         env:
           CODEUP_SSH_PRIVATE_KEY: ${{ secrets.CODEUP_SSH_PRIVATE_KEY }}
