@@ -130,14 +130,14 @@ jobs:
         env:
           CODEUP_SSH_PRIVATE_KEY: ${{ secrets.CODEUP_SSH_PRIVATE_KEY }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GITHUB_BACKUP_OWNER: ${{ vars.GITHUB_BACKUP_OWNER }}
+          GITHUB_BACKUP_OWNER: ${{ vars.BACKUP_OWNER }}  # repo variable name: BACKUP_OWNER (GITHUB_ prefix is reserved)
         run: scripts/mirror-project.sh "${{ matrix.project }}"
 
       - name: verify (SHA reconciliation source vs target)
         env:
           CODEUP_SSH_PRIVATE_KEY: ${{ secrets.CODEUP_SSH_PRIVATE_KEY }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GITHUB_BACKUP_OWNER: ${{ vars.GITHUB_BACKUP_OWNER }}
+          GITHUB_BACKUP_OWNER: ${{ vars.BACKUP_OWNER }}  # repo variable name: BACKUP_OWNER (GITHUB_ prefix is reserved)
         run: |
           scripts/verify-project.sh "${{ matrix.project }}"
           MJSON=$(ls -t reports/out/mirror-${{ matrix.project }}-*.json | head -1)

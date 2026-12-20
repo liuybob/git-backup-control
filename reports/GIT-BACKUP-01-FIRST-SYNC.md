@@ -36,9 +36,3 @@ GitHub 账号密钥(SSH)推目标**（`GIT_BACKUP_SSH_COMMAND` 双宿主身份 +
 
 本机直跑使用的是用户账号 SSH 密钥（非 App token），属一次性授权操作；
 稳态增量仍按设计走 Actions + GitHub App 最小权限通道。
-
-## Actions 诊断探针（2026-12-20）
-
-本提交用于触发 validate.yml（push 触发、无 Secrets）以判定仓库 Actions 是否启用。
-若 Actions 页在 1 分钟内出现 validate 运行记录 = 机制正常，问题在定时注册；
-若无任何出现 = 仓库 Actions 被禁用，需 Settings → Actions → General 启用。

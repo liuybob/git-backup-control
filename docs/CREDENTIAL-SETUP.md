@@ -95,7 +95,9 @@ Using your GitHub account (`<owner>` = your login or org):
      `~/.ssh/codeup-backup`, the OPENSSH PRIVATE KEY block),
      `BACKUP_APP_ID`, `BACKUP_APP_PRIVATE_KEY` (the .pem),
      `BACKUP_APP_INSTALLATION_ID`.
-   - **Variables**: `GITHUB_BACKUP_OWNER = <owner>`.
+   - **Variables**: `BACKUP_OWNER = <owner>` (the name must NOT start
+     with `GITHUB_` — GitHub reserves that prefix; the workflow maps
+     it to the GITHUB_BACKUP_OWNER env var for the scripts).
 3. Nothing secret is committed to the repo — preflight warns if it
    finds none of these at runtime.
 
