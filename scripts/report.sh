@@ -9,7 +9,11 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-REPORT_DIR=${REPORT_DIR:-$(dirname "$SCRIPT_DIR")/../reports/out}
+REPO_ROOT=$(dirname "$SCRIPT_DIR")
+# default lands INSIDE the repository (same convention as mirror/verify);
+# the historical ../reports/out default escaped one level above the repo
+# and only failed when REPORT_DIR was not exported (caught on Actions)
+REPORT_DIR=${REPORT_DIR:-$REPO_ROOT/reports/out}
 
 PROJECT_ID=${1:?usage: report.sh <project-id> <mirror-json> <verify-json>}
 MIRROR_JSON=${2:?mirror json path}

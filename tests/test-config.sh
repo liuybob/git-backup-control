@@ -54,6 +54,33 @@ else
     FAIL=$((FAIL + 1))
 fi
 
+echo "== test-config: report.sh default output dir stays inside repo =="
+source "$REPO_ROOT/scripts/lib/git-auth.sh"
+RB_TMP=$(mktemp -d)
+MJSON=$(ls -t "$WORK/reports"/mirror-paos-*.json 2>/dev/null | head -1 || true)
+if [ -z "$MJSON" ]; then
+    bash "$FIXTURES/make-fixtures.sh" >/dev/null
+    export CONFIG_DIR="$WORK/cfg" GIT_BACKUP_TEST_MODE=1 \
+        GIT_BACKUP_SCHEMAS_DIR="$REPO_ROOT/schemas" \
+        REPORT_DIR="$WORK/reports" GIT_BACKUP_WORKROOT="$WORK"
+    "$REPO_ROOT/scripts/mirror-project.sh" paos >/dev/null 2>&1 || true
+    "$REPO_ROOT/scripts/verify-project.sh" paos >/dev/null 2>&1 || true
+    MJSON=$(ls -t "$WORK/reports"/mirror-paos-*.json | head -1)
+fi
+VJSON=$(ls -t "$WORK/reports"/verify-paos-*.json | head -1)
+if (unset REPORT_DIR && "$REPO_ROOT/scripts/report.sh" paos "$MJSON" "$VJSON" >/dev/null 2>&1); then
+    if ls "$REPO_ROOT"/reports/out/paos-*.json >/dev/null 2>&1; then
+        echo "  [ok]   report.sh default dir = repo reports/out"
+        PASS=$((PASS + 1))
+    else
+        echo "  [FAIL] report wrote outside repo"
+        FAIL=$((FAIL + 1))
+    fi
+else
+    echo "  [FAIL] report.sh failed without REPORT_DIR"
+    FAIL=$((FAIL + 1))
+fi
+
 echo "== test-config: rejection cases =="
 mkvar() { # mkvar <name> -> copies fixture cfg to $WORK/var-<name>, echo dir
     local d="$WORK/var-$1"
