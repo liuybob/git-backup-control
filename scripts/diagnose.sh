@@ -56,7 +56,7 @@ if [ -n "$TARGET" ] && [ -n "${GH_TOKEN:-}" ]; then
     # ggit is a shell function (unusable under timeout) - inline the same
     # credential-helper invocation it applies
     if timeout 60 env CRED="$CRED_FILE" TGT="$TARGET" bash -c \
-        'git -c "credential.helper=store --file=$CRED" -c "credential.helper=" ls-remote "$TGT"' \
+        'git -c "credential.helper=" -c "credential.helper=store --file=$CRED" ls-remote "$TGT"' \
         > "$WORKDIR/tgt.txt" 2>"$WORKDIR/tgt.err"; then
         say "    PASS: $(wc -l < "$WORKDIR/tgt.txt") refs"
     else

@@ -84,11 +84,15 @@ ghttp_init() {
     chmod 600 "$CRED_FILE"
 }
 
-# git with github token credential helper applied
+# git with github token credential helper applied.
+# ORDER MATTERS: the empty-value entry resets any inherited helper list
+# FIRST, then our store helper is appended. (The reverse order wipes our
+# own helper -- a bug that only manifests on the real https+token path,
+# caught on the first Actions run 2026-12-20.)
 ggit() {
     if [ -n "$CRED_FILE" ]; then
-        git -c "credential.helper=store --file=$CRED_FILE" \
-            -c "credential.helper=" "$@"
+        git -c "credential.helper=" \
+            -c "credential.helper=store --file=$CRED_FILE" "$@"
     else
         git "$@"
     fi

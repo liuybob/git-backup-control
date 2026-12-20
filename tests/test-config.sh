@@ -42,6 +42,18 @@ echo "== test-config: production config (placeholder posture) =="
 check "production config validates" 0 \
     python3 "$LIB" validate "$REPO_ROOT/config"
 
+echo "== test-config: ggit credential-helper ordering (regression) =="
+source "$REPO_ROOT/scripts/lib/git-auth.sh"
+CRED_FILE="/tmp/gb-test-cred"
+HELPERS=$(CRED_FILE="$CRED_FILE" ggit config --get-all credential.helper 2>/dev/null || true)
+if echo "$HELPERS" | grep -q "store --file=$CRED_FILE"; then
+    echo "  [ok]   ggit applies store helper after reset"
+    PASS=$((PASS + 1))
+else
+    echo "  [FAIL] ggit helper list wrong: $HELPERS"
+    FAIL=$((FAIL + 1))
+fi
+
 echo "== test-config: rejection cases =="
 mkvar() { # mkvar <name> -> copies fixture cfg to $WORK/var-<name>, echo dir
     local d="$WORK/var-$1"
